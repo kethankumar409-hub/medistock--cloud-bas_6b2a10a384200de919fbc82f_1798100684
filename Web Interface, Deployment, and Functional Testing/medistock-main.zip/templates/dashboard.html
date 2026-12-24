@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Inventory Overview</h1>
+    <p class="text-muted small mb-0">Live metrics calculated from MediStock inventory and user records.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('inventory.stock_monitoring') }}" class="btn btn-sm btn-outline-primary">Adjust Stock</a>
+    <a href="{{ url_for('reports.export_csv', type='inventory') }}" class="btn btn-sm btn-outline-secondary">Export CSV</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ("Total Medicines", kpis.total_medicines, "text-primary"),
+    ("Total Available Stock", kpis.total_available_stock, "text-success"),
+    ("Low Stock", kpis.low_stock, "text-warning"),
+    ("Out-of-Stock", kpis.out_of_stock, "text-danger"),
+    ("Expiring Soon", kpis.expiring, "text-warning"),
+    ("Expired", kpis.expired, "text-danger"),
+    ("Total Categories", kpis.total_categories, "text-primary"),
+    ("Registered Users", kpis.registered_users, "text-success"),
+  ] %}
+  {% for label, value, color in cards %}
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="medi-card h-100">
+      <div class="text-muted small mb-1">{{ label }}</div>
+      <div class="kpi-value tabular-nums {{ color }}">{{ value }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="medi-card h-100">
+      <h2 class="h6 fw-semibold mb-3">Stock Health Distribution</h2>
+      <div style="height: 240px;"><canvas id="stockOverviewChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="medi-card h-100">
+      <h2 class="h6 fw-semibold mb-3">Monthly Stock Activity</h2>
+      <div style="height: 240px;"><canvas id="monthlyActivityChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="medi-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Low &amp; Out-of-Stock Alerts</h2>
+        <a href="{{ url_for('inventory.low_stock_alerts') }}" class="small text-decoration-none">View all</a>
+      </div>
+      {% if low_alerts %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Medicine</th><th class="text-end">Qty / Min</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for m in low_alerts %}
+            <tr>
+              <td><div class="fw-medium">{{ m.medicine_name }}</div><div class="small text-muted">{{ m.batch_number }}</div></td>
+              <td class="text-end tabular-nums">{{ m.quantity }} / {{ m.threshold }}</td>
+              <td>
+                {% if m.stock_status == 'OUT_OF_STOCK' %}<span class="status-tag status-critical">Out of Stock</span>
+                {% else %}<span class="status-tag status-low">Low Stock</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">All medicines are stocked above minimum thresholds.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="medi-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Expiry Notifications</h2>
+        <a href="{{ url_for('inventory.expiry_management') }}" class="small text-decoration-none">Manage</a>
+      </div>
+      {% if expiry_alerts %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Medicine</th><th>Expiry</th><th>Window</th></tr></thead>
+          <tbody>
+            {% for m in expiry_alerts %}
+            <tr>
+              <td><div class="fw-medium">{{ m.medicine_name }}</div><div class="small text-muted">{{ m.batch_number }}</div></td>
+              <td class="tabular-nums small">{{ m.expiry_date }}</td>
+              <td>
+                {% if m.expiry_status == 'EXPIRED' %}<span class="status-tag status-critical">Expired</span>
+                {% elif m.expiry_status == 'EXPIRING_30' %}<span class="status-tag status-low">Within 30 days</span>
+                {% else %}<span class="status-tag status-info">Within 60 days</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No expired or near-expiry batches detected.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="medi-card mt-3">
+  <h2 class="h6 fw-semibold mb-3">Recent Stock Updates</h2>
+  {% if recent_txns %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Transaction</th><th>Medicine</th><th>Type</th><th class="text-end">Change</th><th class="text-end">Balance</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for t in recent_txns %}
+        <tr>
+          <td class="font-monospace small">{{ t.transaction_id }}</td>
+          <td>{{ t.medicine_name or t.medicine_id }}</td>
+          <td>{{ t.transaction_type }}</td>
+          <td class="text-end tabular-nums">{{ "%+d"|format(t.quantity_changed) }}</td>
+          <td class="text-end tabular-nums">{{ t.new_quantity }}</td>
+          <td class="small text-muted">{{ t.timestamp[:16].replace("T", " ") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No recent stock transactions recorded.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const distData = {{ stock_dist | tojson }};
+  new Chart(document.getElementById("stockOverviewChart"), {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(distData),
+      datasets: [{ data: Object.values(distData), backgroundColor: ["#0e8a5c", "#d97706", "#dc2626"], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+  });
+
+  new Chart(document.getElementById("monthlyActivityChart"), {
+    type: "bar",
+    data: {
+      labels: {{ chart_months | tojson }},
+      datasets: [
+        { label: "Stock In", data: {{ chart_in | tojson }}, backgroundColor: "#0e8a5c", borderRadius: 4 },
+        { label: "Stock Out", data: {{ chart_out | tojson }}, backgroundColor: "#0f5fc2", borderRadius: 4 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+  });
+</script>
+{% endblock %}
