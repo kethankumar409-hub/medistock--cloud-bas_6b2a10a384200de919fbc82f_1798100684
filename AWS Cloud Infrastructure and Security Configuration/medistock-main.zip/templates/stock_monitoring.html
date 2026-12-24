@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Stock Monitoring — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Stock Monitoring{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">Stock Monitoring &amp; Adjustments</h1>
+  <p class="text-muted small mb-0">Atomic stock updates prevent negative inventory and block issuing expired batches.</p>
+</div>
+
+<div class="medi-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th class="ps-3">Medicine</th><th>Batch</th><th class="text-end">Available</th><th class="text-end">Threshold</th><th>Status</th><th class="pe-3" style="width: 280px;">Quick Adjust</th></tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td class="ps-3"><div class="fw-medium">{{ m.medicine_name }}</div><div class="small text-muted">{{ m.medicine_id }} · Exp {{ m.expiry_date }}</div></td>
+          <td class="font-monospace small">{{ m.batch_number }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ m.quantity }} {{ m.unit }}</td>
+          <td class="text-end tabular-nums text-muted">{{ m.threshold }}</td>
+          <td>
+            {% if m.expiry_status == 'EXPIRED' %}<span class="status-tag status-critical">Expired</span>
+            {% elif m.stock_status == 'OUT_OF_STOCK' %}<span class="status-tag status-critical">Out of Stock</span>
+            {% elif m.stock_status == 'LOW_STOCK' %}<span class="status-tag status-low">Low Stock</span>
+            {% else %}<span class="status-tag status-nominal">Nominal</span>{% endif %}
+          </td>
+          <td class="pe-3">
+            <form method="post" action="{{ url_for('inventory.adjust_stock', medicine_id=m.medicine_id) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="number" name="amount" min="1" value="10" class="form-control form-control-sm" style="width: 72px;" required>
+              <button type="submit" name="direction" value="in" class="btn btn-sm btn-outline-success">Add</button>
+              <button type="submit" name="direction" value="out" class="btn btn-sm btn-outline-primary" {% if m.expiry_status == 'EXPIRED' %}disabled title="Expired stock cannot be issued"{% endif %}>Issue</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

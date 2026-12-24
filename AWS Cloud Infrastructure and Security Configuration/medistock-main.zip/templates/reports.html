@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Analytics — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Reports &amp; Analytics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2 no-print">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Reports &amp; Analytics</h1>
+    <p class="text-muted small mb-0">Filter inventory, expiry, and transaction movement reports.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reports.export_csv', type=report_type, **{'from': date_from, 'to': date_to}) }}" class="btn btn-sm btn-outline-primary">Export CSV</a>
+    <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary">Print Report</button>
+  </div>
+</div>
+
+<div class="medi-card mb-3 no-print">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small mb-1" for="type">Report Type</label>
+      <select id="type" name="type" class="form-select form-select-sm">
+        <option value="inventory" {% if report_type == 'inventory' %}selected{% endif %}>Full Inventory</option>
+        <option value="low_stock" {% if report_type == 'low_stock' %}selected{% endif %}>Low Stock &amp; Out of Stock</option>
+        <option value="expired" {% if report_type == 'expired' %}selected{% endif %}>Expired Medicines</option>
+        <option value="near_expiry" {% if report_type == 'near_expiry' %}selected{% endif %}>Near-Expiry (30/60 Days)</option>
+        <option value="transactions" {% if report_type == 'transactions' %}selected{% endif %}>Stock Transactions</option>
+        <option value="monthly" {% if report_type == 'monthly' %}selected{% endif %}>Monthly Movement</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1" for="from">From Date</label>
+      <input id="from" name="from" type="date" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1" for="to">To Date</label>
+      <input id="to" name="to" type="date" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-medi-primary w-100">Generate</button>
+    </div>
+  </form>
+</div>
+
+<div class="medi-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    {% if report_type in ('transactions', 'monthly') %}
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th class="ps-3">Txn ID</th><th>Medicine</th><th>Type</th><th class="text-end">Changed</th><th class="text-end">Prev</th><th class="text-end">New</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for t in rows %}
+        <tr>
+          <td class="ps-3 font-monospace small">{{ t.transaction_id }}</td>
+          <td>{{ t.medicine_name or t.medicine_id }}</td>
+          <td>{{ t.transaction_type }}</td>
+          <td class="text-end tabular-nums">{{ "%+d"|format(t.quantity_changed) }}</td>
+          <td class="text-end tabular-nums">{{ t.previous_quantity }}</td>
+          <td class="text-end tabular-nums">{{ t.new_quantity }}</td>
+          <td class="small text-muted">{{ t.timestamp[:16].replace("T", " ") }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No matching transactions.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th class="ps-3">ID</th><th>Medicine</th><th>Batch</th><th>Category</th><th class="text-end">Qty</th><th>Expiry</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for m in rows %}
+        <tr>
+          <td class="ps-3 font-monospace small">{{ m.medicine_id }}</td>
+          <td class="fw-medium">{{ m.medicine_name }}</td>
+          <td class="font-monospace small">{{ m.batch_number }}</td>
+          <td class="small">{{ m.category }}</td>
+          <td class="text-end tabular-nums">{{ m.quantity }} {{ m.unit }}</td>
+          <td class="tabular-nums small">{{ m.expiry_date }}</td>
+          <td class="small">{{ m.stock_status.replace('_', ' ') }} / {{ m.expiry_status.replace('_', ' ') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No matching medicines.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

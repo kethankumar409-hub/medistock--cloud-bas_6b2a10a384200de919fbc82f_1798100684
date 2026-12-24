@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{% if is_staff %}Customer Orders{% else %}My Orders{% endif %} — {{ app_name }}{% endblock %}
+{% block breadcrumb %}{% if is_staff %}Customer Orders{% else %}My Orders{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">{% if is_staff %}Customer Orders{% else %}My Orders{% endif %}</h1>
+    <p class="text-muted small mb-0">Track purchase receipts, pickup readiness, and delivery status.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('store.track_order') }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-geo-alt me-1"></i>Track Order
+    </a>
+    <a href="{{ url_for('store.store_catalog') }}" class="btn btn-sm btn-medi-primary">Buy Medicines</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="medi-card h-100">
+      <div class="small text-muted">Total Orders</div>
+      <div class="fs-4 fw-bold tabular-nums">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="medi-card h-100">
+      <div class="small text-muted">In Progress</div>
+      <div class="fs-4 fw-bold text-primary tabular-nums">{{ stats.in_progress }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="medi-card h-100">
+      <div class="small text-muted">{% if is_staff %}Fulfilled{% else %}Delivered / Collected{% endif %}</div>
+      <div class="fs-4 fw-bold text-success tabular-nums">{{ stats.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="medi-card h-100">
+      <div class="small text-muted">{% if is_staff %}Order Revenue{% else %}Total Spend{% endif %}</div>
+      <div class="fs-4 fw-bold tabular-nums">${{ "%.2f"|format(stats.spend) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="medi-card mb-4">
+  <form method="get" action="{{ url_for('store.orders_list') }}" class="row g-2 align-items-center mb-3">
+    <div class="col-md-8">
+      <input
+        type="text"
+        name="q"
+        value="{{ search }}"
+        class="form-control form-control-sm"
+        placeholder="Search by Order ID, customer name, or medicine..."
+      >
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-sm btn-medi-primary flex-grow-1">Filter</button>
+      {% if search or status_filter %}
+      <a href="{{ url_for('store.orders_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+  <div class="d-flex flex-wrap gap-1">
+    <a href="{{ url_for('store.orders_list', q=search) }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+    {% for st in statuses %}
+    <a href="{{ url_for('store.orders_list', status=st, q=search) }}" class="btn btn-sm {% if status_filter == st %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ st }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% for order in orders %}
+<div class="medi-card mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3">
+    <div>
+      <span class="font-monospace fw-bold">{{ order.order_id }}</span>
+      <span class="status-tag {% if order.status == 'Cancelled' %}status-danger{% elif order.status == 'Delivered' %}status-success{% else %}status-info{% endif %} ms-2">{{ order.status }}</span>
+      <div class="small text-muted">{{ order.customer_name }} · {{ order.fulfillment_type }} · {{ order.delivery_address }}</div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="fw-bold tabular-nums me-2">${{ "%.2f"|format(order.total_amount) }}</div>
+      <a href="{{ url_for('store.track_order', order_id=order.order_id) }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-geo-alt me-1"></i>Track
+      </a>
+      {% if not is_staff and order.status == 'Confirmed' %}
+      <form method="post" action="{{ url_for('store.cancel_order', order_id=order.order_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+      </form>
+      {% endif %}
+      {% if is_staff and order.status != 'Cancelled' %}
+      <form method="post" action="{{ url_for('store.update_status', order_id=order.order_id) }}" class="d-flex gap-1">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <select name="status" class="form-select form-select-sm">
+          {% for st in statuses %}
+          <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Medicine</th><th>Batch</th><th class="text-end">Price</th><th class="text-end">Qty</th><th class="text-end">Subtotal</th></tr></thead>
+      <tbody>
+        {% for item in order.items %}
+        <tr>
+          <td>{{ item.medicine_name }}</td>
+          <td class="font-monospace small">{{ item.batch_number }}</td>
+          <td class="text-end tabular-nums">${{ "%.2f"|format(item.unit_price) }}</td>
+          <td class="text-end tabular-nums">{{ item.quantity }} {{ item.unit }}</td>
+          <td class="text-end tabular-nums fw-medium">${{ "%.2f"|format(item.line_total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="medi-card text-center text-muted py-4">No orders match the current view.</div>
+{% endfor %}
+{% endblock %}
