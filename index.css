@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-medi-blue: #0f5fc2;
+  --color-medi-blue-dark: #0a4794;
+  --color-medi-blue-soft: #eaf2fd;
+  --color-medi-green: #0e8a5c;
+  --color-medi-green-soft: #e6f6ef;
+  --color-medi-canvas: #f4f7fb;
+  --color-medi-surface: #ffffff;
+  --color-medi-border: #e2e8f0;
+  --color-medi-ink: #0f172a;
+  --color-medi-muted: #475569;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-medi-canvas);
+    color: var(--color-medi-ink);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Smooth scrollbar for dense tables and sidebar */
+.medi-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.medi-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.medi-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.medi-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Subtle skeleton shimmer */
+@keyframes mediShimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.medi-skeleton {
+  background: linear-gradient(90deg, #eef2f6 25%, #e2e8f0 50%, #eef2f6 75%);
+  background-size: 800px 100%;
+  animation: mediShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medi-skeleton {
+    animation: none;
+  }
+}
+
+/* Clean print layout for Reports and Analytics */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .print-card {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

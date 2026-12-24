@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Buy Medicines — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Buy Medicines{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Buy Medicines</h1>
+    <p class="text-muted small mb-0">Verified, non-expired stock available for counter pickup or home delivery.</p>
+  </div>
+  <a href="{{ url_for('store.orders_list') }}" class="btn btn-sm btn-outline-primary">My Orders</a>
+</div>
+
+<div class="medi-card mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small mb-1" for="q">Search</label>
+      <input id="q" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Name, category, manufacturer">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small mb-1" for="category">Category</label>
+      <select id="category" name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for c in categories_list %}
+        <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-medi-primary w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3">
+  {% for m in medicines %}
+  <div class="col-md-6 col-xl-4">
+    <div class="medi-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="small text-muted">{{ m.category }} · {{ m.manufacturer or 'Licensed Supplier' }}</div>
+        <h2 class="h6 fw-bold mt-1 mb-1">{{ m.medicine_name }}</h2>
+        <div class="fw-semibold text-primary tabular-nums mb-2">${{ "%.2f"|format(m.unit_price or 1.00) }} / {{ m.unit }}</div>
+        <div class="small text-muted mb-3">{{ m.quantity }} {{ m.unit }} available · Exp {{ m.expiry_date }}</div>
+      </div>
+      <form method="post" action="{{ url_for('store.place_order') }}" class="border-top pt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="medicine_id" value="{{ m.medicine_id }}">
+        <div class="row g-2 mb-2">
+          <div class="col-5">
+            <input type="number" name="quantity" min="1" max="{{ m.quantity }}" value="1" class="form-control form-control-sm" required>
+          </div>
+          <div class="col-7">
+            <select name="fulfillment_type" class="form-select form-select-sm">
+              <option value="Pickup">Counter Pickup</option>
+              <option value="Delivery">Home Delivery</option>
+            </select>
+          </div>
+        </div>
+        <input name="delivery_address" class="form-control form-control-sm mb-2" placeholder="Delivery address (if delivery)">
+        <button type="submit" class="btn btn-sm btn-medi-primary w-100">Buy Now</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="medi-card text-muted text-center py-4">No available medicines found.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

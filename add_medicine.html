@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{% if medicine and medicine.medicine_id %}Edit{% else %}Add{% endif %} Medicine — {{ app_name }}{% endblock %}
+{% block breadcrumb %}{% if medicine and medicine.medicine_id %}Edit Medicine{% else %}Add Medicine{% endif %}{% endblock %}
+{% block content %}
+<div class="medi-card" style="max-width: 820px;">
+  <h1 class="h4 fw-bold mb-1">{% if medicine and medicine.medicine_id %}Edit Medicine ({{ medicine.medicine_id }}){% else %}Add New Medicine{% endif %}</h1>
+  <p class="text-muted small mb-4">Medicine IDs are generated automatically when left blank.</p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold" for="medicine_name">Medicine Name *</label>
+        <input class="form-control" id="medicine_name" name="medicine_name" required value="{{ medicine.medicine_name if medicine else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold" for="batch_number">Batch Number *</label>
+        <input class="form-control" id="batch_number" name="batch_number" required value="{{ medicine.batch_number if medicine else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold" for="category">Category *</label>
+        <select class="form-select" id="category" name="category" required>
+          {% for c in categories_list %}
+          <option value="{{ c }}" {% if medicine and medicine.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold" for="manufacturer">Manufacturer</label>
+        <input class="form-control" id="manufacturer" name="manufacturer" value="{{ medicine.manufacturer if medicine else '' }}">
+      </div>
+      {% if not (medicine and medicine.medicine_id) %}
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold" for="quantity">Initial Quantity *</label>
+        <input class="form-control" id="quantity" type="number" min="0" name="quantity" required value="{{ medicine.quantity if medicine else 0 }}">
+      </div>
+      {% endif %}
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold" for="unit">Unit</label>
+        <select class="form-select" id="unit" name="unit">
+          {% for u in units_list %}
+          <option value="{{ u }}" {% if medicine and medicine.unit == u %}selected{% endif %}>{{ u }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold" for="threshold">Low-Stock Threshold *</label>
+        <input class="form-control" id="threshold" type="number" min="0" name="threshold" required value="{{ medicine.threshold if medicine else default_threshold }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold" for="manufacturing_date">Manufacturing Date</label>
+        <input class="form-control" id="manufacturing_date" type="date" name="manufacturing_date" value="{{ medicine.manufacturing_date if medicine else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold" for="expiry_date">Expiry Date *</label>
+        <input class="form-control" id="expiry_date" type="date" name="expiry_date" required value="{{ medicine.expiry_date if medicine else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold" for="supplier_name">Supplier Name</label>
+        <input class="form-control" id="supplier_name" name="supplier_name" value="{{ medicine.supplier_name if medicine else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold" for="supplier_contact">Supplier Contact</label>
+        <input class="form-control" id="supplier_contact" name="supplier_contact" value="{{ medicine.supplier_contact if medicine else '' }}">
+      </div>
+      <div class="col-12">
+        <label class="form-label small fw-semibold" for="description">Description / Storage Notes</label>
+        <textarea class="form-control" id="description" name="description" rows="2">{{ medicine.description if medicine else '' }}</textarea>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-medi-primary">Save Medicine</button>
+      <a href="{{ url_for('inventory.inventory_list') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

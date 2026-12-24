@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}AWS Cloud Status — {{ app_name }}{% endblock %}
+{% block breadcrumb %}AWS Cloud Status{% endblock %}
+{% block content %}
+{% if error_code %}
+<div class="medi-card">
+  <h1 class="h4 fw-bold text-danger">Access Restricted ({{ error_code }})</h1>
+  <p class="text-muted mb-3">{{ error_message }}</p>
+  <a href="{{ url_for('dashboard.dashboard_home') }}" class="btn btn-sm btn-medi-primary">Back to Dashboard</a>
+</div>
+{% else %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">AWS Cloud Status</h1>
+  <p class="text-muted small mb-0">Runtime mode: <strong>{{ "Local Mock Preview (USE_MOCK_DB=true)" if status.mode == "mock" else "AWS Production (USE_MOCK_DB=false)" }}</strong></p>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="medi-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-semibold mb-0">Amazon EC2</h2>
+        <span class="status-tag {{ 'status-nominal' if status.ec2.connected else 'status-low' }}">{{ "Connected" if status.ec2.connected else "Disconnected" }}</span>
+      </div>
+      <div class="small text-muted">Region: {{ status.ec2.region }}</div>
+      <div class="small text-muted">Host: {{ status.ec2.instance_host }}</div>
+      <div class="small text-muted mt-1">{{ status.ec2.auth_mode }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="medi-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-semibold mb-0">Amazon DynamoDB</h2>
+        <span class="status-tag {{ 'status-nominal' if status.dynamodb.connected else 'status-low' }}">{{ "Connected" if status.dynamodb.connected else "Disconnected" }}</span>
+      </div>
+      <div class="small text-muted">{{ status.dynamodb.detail }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="medi-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-semibold mb-0">Amazon SNS</h2>
+        <span class="status-tag {{ 'status-nominal' if status.sns.connected else 'status-low' }}">{{ "Connected" if status.sns.connected else "Disconnected" }}</span>
+      </div>
+      <div class="small text-muted">Topic: {{ status.sns.topic }}</div>
+      <div class="small text-muted mt-1">{{ status.sns.detail }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

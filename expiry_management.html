@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Expiry Management — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Expiry Management{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">Expiry Management</h1>
+  <p class="text-muted small mb-0">Expired stock is automatically blocked from ward issuance. Warning window: {{ warning_days }} days.</p>
+</div>
+
+{% set sections = [
+  ("Expired (Blocked from Issue)", expired, "status-critical", "Expired"),
+  ("Expiring Within 30 Days", exp_30, "status-low", "30-Day Window"),
+  ("Expiring Within 60 Days", exp_60, "status-info", "60-Day Window"),
+  ("Valid Inventory", valid, "status-nominal", "Valid")
+] %}
+{% for title, items, badge_cls, badge_lbl in sections %}
+<div class="medi-card mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 fw-semibold mb-0">{{ title }} ({{ items|length }})</h2>
+    <span class="status-tag {{ badge_cls }}">{{ badge_lbl }}</span>
+  </div>
+  {% if items %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>ID</th><th>Medicine</th><th>Batch</th><th class="text-end">Qty</th><th>Expiry Date</th><th class="text-end">Days Left</th></tr></thead>
+      <tbody>
+        {% for m in items %}
+        <tr>
+          <td class="font-monospace small">{{ m.medicine_id }}</td>
+          <td class="fw-medium">{{ m.medicine_name }}</td>
+          <td class="font-monospace small">{{ m.batch_number }}</td>
+          <td class="text-end tabular-nums">{{ m.quantity }} {{ m.unit }}</td>
+          <td class="tabular-nums small">{{ m.expiry_date }}</td>
+          <td class="text-end tabular-nums small">{{ m.days_to_expiry }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">No batches in this expiry window.</p>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}
