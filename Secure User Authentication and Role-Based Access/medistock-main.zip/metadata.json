@@ -1,0 +1,6 @@
+{
+  "name": "MediStock",
+  "description": "Cloud-Based Medical Inventory Management and Automated Stock Monitoring System with DynamoDB, Amazon SNS, and local mock preview mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

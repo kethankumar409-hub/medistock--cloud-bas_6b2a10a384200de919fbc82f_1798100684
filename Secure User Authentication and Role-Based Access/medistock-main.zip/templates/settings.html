@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="medi-card h-100">
+      <h1 class="h5 fw-bold mb-3">Hospital &amp; Alert Configuration</h1>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="system">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Hospital / Clinic Name</label>
+          <input class="form-control" name="hospital_name" value="{{ settings.hospital_name or hospital_name }}" {% if current_user.role != 'Admin' %}disabled{% endif %}>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Admin / Notification Email</label>
+          <input class="form-control" type="email" name="notification_email" value="{{ settings.notification_email or '' }}" {% if current_user.role != 'Admin' %}disabled{% endif %}>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Default Low-Stock Threshold</label>
+            <input class="form-control" type="number" min="1" name="default_threshold" value="{{ settings.default_threshold or 25 }}" {% if current_user.role != 'Admin' %}disabled{% endif %}>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Expiry Warning Period (Days)</label>
+            <input class="form-control" type="number" min="7" name="expiry_warning_days" value="{{ settings.expiry_warning_days or 30 }}" {% if current_user.role != 'Admin' %}disabled{% endif %}>
+          </div>
+        </div>
+        {% if current_user.role == 'Admin' %}
+        <button type="submit" class="btn btn-medi-primary">Save Settings</button>
+        {% else %}
+        <p class="small text-muted mb-0">Only Administrators can modify hospital-wide thresholds.</p>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="medi-card h-100">
+      <h2 class="h5 fw-bold mb-3">Profile &amp; Password</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input class="form-control" name="full_name" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Mobile</label>
+          <input class="form-control" name="mobile" value="{{ current_user.mobile }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Current Password (for password change)</label>
+          <input class="form-control" type="password" name="current_password">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Password (optional)</label>
+          <input class="form-control" type="password" name="new_password" minlength="8">
+        </div>
+        <button type="submit" class="btn btn-outline-primary">Update Profile</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
